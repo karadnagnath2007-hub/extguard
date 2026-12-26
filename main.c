@@ -1,55 +1,85 @@
 #include <stdio.h>
+#include <string.h>
+#include <dirent.h>
 
+struct FileType {
+    const char *name;
+    unsigned char magic[8];
+    int length;
+    const char *extension; 
+};
+  struct FileType known_types[] = {
+    {"windows.exe", { 0x4d,0x5A}, 2,".exe"},
+    {"zip", { 0x50,0x4B,0x03,0x04}, 4,".zip"},
+    {"pdf", { 0x25,0x50,0x44,0x46}, 4,".pdf"},
+    {"png", { 0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A}, 8,".png"},
+    {"jpg", { 0xFF,0xD8,0xFF}, 3,".jpg"},
+    {"elf", { 0x7F,0x45,0x4C,0x46}, 4,".elf"},
+};
 
 int main() {
 
-    //this is a simple c program in which we are goint to check a files real extension or
-    // whether is is hiding soemthing or not
-    unsigned char buffer[8] = {0};
-    FILE *pfile = fopen("fake.pdf", "rb");
 
 
-    if (pfile == NULL ) {
+    unsigned char file_bytes[8] = {0};
+    const char *filename = "fake.pdf";
+    FILE *target_file = fopen(filename, "rb");
+
+
+    if (target_file == NULL ) {
         printf("Error opening file\n");
         return 1;
     }
 
-    int count = fread(buffer,1,8,pfile);
+    int bytes_read = fread(file_bytes,1,8,target_file);
 
-   for (int i = 0; i < count; i++) {
-       printf("%02X ", buffer[i]);
+   for (int i = 0; i < bytes_read; i++) {
+       printf("%02X ", file_bytes[i]);
     }
 
     printf("\n");
     
-    if (count >= 2 && buffer[0] == 0x4d && buffer[1] == 0x5A) {
-        printf("windows.exe");
-    }
-    else if (count >= 4 && buffer[0] == 0x50 && buffer[1] == 0x4B && buffer[2] == 0x03 && buffer[3] == 0x04) {
-        printf("zip");
-    }
-    else if (count >= 4 && buffer[0] == 0x25 && buffer[1] == 0x50 && buffer[2] == 0x44 && buffer[3] == 0x46) {
-        printf("pdf");
-    }
-    else if (count >= 8 && buffer[0] == 0x89 && buffer[1] == 0x50 && buffer[2] == 0x4E && buffer[3] == 0x47 && buffer[4] == 0x0D && buffer[5] == 0x0A && buffer[6] == 0x1A && buffer[7] == 0x0A) {
-        printf("png");
-    }
-    else if (count >= 3 && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF) {
-        printf("jpg");
-    }
-    else if (count >= 4 && buffer[0] == 0x7F && buffer[1] == 0x45 && buffer[2] == 0x4C && buffer[3] == 0x46) {
-        printf("elf");
-    }  
-    else if (count >= 6 && buffer[0] == 'G' && buffer[1] == 'I' && buffer[2] == 'F' &&
-             buffer[3] == '8' && (buffer[4] == '7' || buffer[4] == '9') &&
-             buffer[5] == 'a') {
-        printf("gif");
-    }
-    else {
-        printf("unknown file type");
-    }
 
-    fclose(pfile);
+   int found_index = -1;
+   for (int i = 0; i < sizeof(known_types)/sizeof(known_types[0]); i++) {
+       
+       
+       
+       if((bytes_read >= known_types[i].length) && (memcmp(file_bytes, known_types[i].magic, known_types[i].length) == 0 )) {
+          
+           printf("File type: %s\n", known_types[i].name);
+           printf("file extension: %s\n", known_types[i].extension);
+
+         found_index = i;
+         break; 
+       }
+       
+         
+      
+   }
+
+    if (found_index == -1) {
+           printf("File type:Unknown\n");
+       }
+ 
+    const char *claimed_ext = strrchr(filename, '.');
+    if (claimed_ext == NULL) {
+        claimed_ext = "";
+    }
+    printf("File extension: %s\n", claimed_ext);
+
+    
+    if (found_index != -1) {
+        if (strcmp(claimed_ext, known_types[found_index].extension) == 0) {
+            printf("[ok]\n");
+        }else {
+            printf("[spoofed]\n");
+        }
+    }
+    
+     
+
+    fclose(target_file);
 
     return 0;
 }
