@@ -19,19 +19,36 @@ struct FileType {
 
 int main() {
 
+    DIR *target_folder = opendir("."); // open current directory.
+    if (target_folder == NULL) {
+        printf("Error opening directory\n");
+        return 1;
+    }
 
+    struct dirent *target_entry; // holds one itme from folder entry.
+
+    while((target_entry = readdir(target_folder)) != NULL) {
+       
 
     unsigned char file_bytes[8] = {0};
-    const char *filename = "fake.pdf";
+    const char *filename = target_entry->d_name;
     FILE *target_file = fopen(filename, "rb");
 
 
     if (target_file == NULL ) {
-        printf("Error opening file\n");
-        return 1;
-    }
+    
+        continue;
+    } 
+    printf("\n---%s---\n", target_entry->d_name);
 
     int bytes_read = fread(file_bytes,1,8,target_file);
+
+    if (bytes_read == 0) {
+        printf("[EMPTY]\n");
+        fclose(target_file);
+
+        continue;
+    }
 
    for (int i = 0; i < bytes_read; i++) {
        printf("%02X ", file_bytes[i]);
@@ -47,8 +64,8 @@ int main() {
        
        if((bytes_read >= known_types[i].length) && (memcmp(file_bytes, known_types[i].magic, known_types[i].length) == 0 )) {
           
-           printf("File type: %s\n", known_types[i].name);
-           printf("file extension: %s\n", known_types[i].extension);
+           printf("File type:--- %s---\n", known_types[i].name);
+           printf("real extension:---%s---\n", known_types[i].extension);
 
          found_index = i;
          break; 
@@ -66,20 +83,21 @@ int main() {
     if (claimed_ext == NULL) {
         claimed_ext = "";
     }
-    printf("File extension: %s\n", claimed_ext);
+    printf("claimed extension: %s\n", claimed_ext);
 
     
     if (found_index != -1) {
         if (strcmp(claimed_ext, known_types[found_index].extension) == 0) {
-            printf("[ok]\n");
+            printf("\033[32m[OK]\033[0m\n");
         }else {
-            printf("[spoofed]\n");
+            printf("\033[31m[SPOOFED]\033[0m\n");
         }
     }
     
-     
 
     fclose(target_file);
-
+   
+    }
+     closedir(target_folder);
     return 0;
 }
