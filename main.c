@@ -6,15 +6,15 @@ struct FileType {
     const char *name;
     unsigned char magic[8];
     int length;
-    const char *extension; 
+    const char *extension[3]; 
 };
   struct FileType known_types[] = {
-    {"windows.exe", { 0x4d,0x5A}, 2,".exe"},
-    {"zip", { 0x50,0x4B,0x03,0x04}, 4,".zip"},
-    {"pdf", { 0x25,0x50,0x44,0x46}, 4,".pdf"},
-    {"png", { 0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A}, 8,".png"},
-    {"jpg", { 0xFF,0xD8,0xFF}, 3,".jpg"},
-    {"elf", { 0x7F,0x45,0x4C,0x46}, 4,".elf"},
+    {"windows.exe", { 0x4d,0x5A}, 2,{".exe",".dll"}},
+    {"zip", { 0x50,0x4B,0x03,0x04}, 4,{".zip"}},
+    {"pdf", { 0x25,0x50,0x44,0x46}, 4,{".pdf"}},
+    {"png", { 0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A}, 8,{".png"}},
+    {"jpg", { 0xFF,0xD8,0xFF}, 3,{".jpg",".jpeg"}},
+    {"elf", { 0x7F,0x45,0x4C,0x46}, 4,{".elf",".bin",""}},
 };
 
 int main() {
@@ -65,7 +65,7 @@ int main() {
        if((bytes_read >= known_types[i].length) && (memcmp(file_bytes, known_types[i].magic, known_types[i].length) == 0 )) {
           
            printf("File type:--- %s---\n", known_types[i].name);
-           printf("real extension:---%s---\n", known_types[i].extension);
+           printf("real extension:---%s---\n", known_types[i].extension[0]);
 
          found_index = i;
          break; 
@@ -87,7 +87,17 @@ int main() {
 
     
     if (found_index != -1) {
-        if (strcmp(claimed_ext, known_types[found_index].extension) == 0) {
+        int extension_matches = 0; // 1 if any extension matches
+
+        for (int slot = 0; slot < 3; slot++) { // checks each allowed extension slot
+            if (known_types[found_index].extension[slot] != NULL &&
+                strcmp(claimed_ext, known_types[found_index].extension[slot]) == 0) {
+                extension_matches = 1;
+                break;
+            }
+        }
+
+        if (extension_matches == 1) {
             printf("\033[32m[OK]\033[0m\n");
         }else {
             printf("\033[31m[SPOOFED]\033[0m\n");
